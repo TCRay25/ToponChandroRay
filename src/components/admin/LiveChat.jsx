@@ -26,6 +26,7 @@ const formatMsgTime = (iso) => {
 
 const getLastPreview = (msg) => {
   if (!msg) return 'No messages yet';
+  if (msg.attachmentType === 'call') return `📞 ${msg.message || 'Call'}`;
   if (msg.message) return msg.message;
   if (msg.attachmentType === 'image') return '📷 Photo';
   if (msg.attachmentType === 'video') return '🎬 Video';
@@ -129,7 +130,10 @@ const LiveChat = ({ adminUser }) => {
     }
   };
 
-  const handleCloseCall = useCallback(() => setActiveCall(null), []);
+  const handleCloseCall = useCallback(() => {
+    setActiveCall(null);
+    setTimeout(loadSessions, 600);
+  }, [loadSessions]);
 
   const filteredSessions = sessions.filter((s) => {
     if (!searchQuery.trim()) return true;

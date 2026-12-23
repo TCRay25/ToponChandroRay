@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { FiFileText, FiDownload } from 'react-icons/fi';
+import { FiFileText, FiDownload, FiPhone, FiVideo, FiPhoneMissed } from 'react-icons/fi';
 
 const formatMsgTime = (iso) => {
   if (!iso) return '';
@@ -14,6 +14,41 @@ const formatMsgTime = (iso) => {
 
 export default function ChatMessageBubble({ msg, isMine }) {
   const { message, attachmentUrl, attachmentType, attachmentName, createdAt, isOptimistic } = msg;
+
+  // WhatsApp / Messenger style Call History Card
+  if (attachmentType === 'call') {
+    const [kind = 'audio', outcome = 'completed'] = String(attachmentName || '').split(':');
+    const isMissedOrDeclined = outcome === 'missed' || outcome === 'declined';
+    const Icon = isMissedOrDeclined ? FiPhoneMissed : kind === 'video' ? FiVideo : FiPhone;
+
+    return (
+      <div
+        className={`max-w-[80%] sm:max-w-[70%] px-3.5 py-2.5 rounded-2xl text-xs shadow-xs flex items-center gap-3 ${
+          isMine
+            ? 'bg-emerald-600 text-white rounded-br-sm'
+            : 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 rounded-bl-sm border border-neutral-200/80 dark:border-neutral-700/60'
+        }`}
+      >
+        <div
+          className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
+            isMissedOrDeclined
+              ? 'bg-red-500/20 text-red-400'
+              : isMine
+                ? 'bg-white/20 text-white'
+                : 'bg-emerald-500/15 text-emerald-500'
+          }`}
+        >
+          <Icon className="text-base" />
+        </div>
+        <div className="min-w-0">
+          <p className="font-bold text-xs">{message || 'Call'}</p>
+          <p className={`text-[10px] mt-0.5 ${isMine ? 'text-white/75' : 'text-neutral-400'}`}>
+            {formatMsgTime(createdAt)}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

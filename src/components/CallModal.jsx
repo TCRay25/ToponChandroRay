@@ -58,16 +58,17 @@ export default function CallModal({
   incomingCall,
   onClose,
 }) {
-  const effectiveType = incomingCall?.callType || callType;
-  const [status, setStatus] = useState(mode === 'incoming' ? 'incoming' : 'calling'); // incoming | calling | connecting | connected | ended
+  const initialType = incomingCall?.callType || callType;
+  const [activeCallType, setActiveCallType] = useState(initialType); // can upgrade 'audio' -> 'video' live!
+  const [status, setStatus] = useState(mode === 'incoming' ? 'incoming' : 'calling');
   const [isMuted, setIsMuted] = useState(false);
-  const [isCameraOff, setIsCameraOff] = useState(effectiveType === 'audio');
+  const [isCameraOff, setIsCameraOff] = useState(initialType === 'audio');
   const [facingMode, setFacingMode] = useState('user');
+  const [isFlipping, setIsFlipping] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [needsAudioTap, setNeedsAudioTap] = useState(false);
 
-  // Keep volatile props in refs so parent re-renders NEVER tear down the active WebRTC call!
   const onCloseRef = useRef(onClose);
   const targetUserRef = useRef(targetUser);
   const incomingCallRef = useRef(incomingCall);
@@ -82,6 +83,7 @@ export default function CallModal({
   }, [incomingCall]);
 
   const pcRef = useRef(null);
+  const videoSenderRef = useRef(null);
   const localStreamRef = useRef(null);
   const remoteStreamRef = useRef(null);
   const localVideoRef = useRef(null);
@@ -90,6 +92,7 @@ export default function CallModal({
 
   const callIdRef = useRef(incomingCall?.id || incomingCall?._id || null);
   const statusRef = useRef(status);
+  const elapsedRef = useRef(0);
   const endedRef = useRef(false);
   const startedRef = useRef(false);
   const addedCandidatesCountRef = useRef(0);
@@ -101,7 +104,11 @@ export default function CallModal({
     statusRef.current = status;
   }, [status]);
 
-  // Synthesized ringtone while ringing (stops automatically when connected/ended)
+  useEffect(() => {
+    elapsedRef.current = elapsed;
+  }, [elapsed]);
+
+  // Synthesized ringtone while ringing
   useEffect(() => {
     if (status !== 'incoming' && status !== 'calling') return;
     if (typeof window === 'undefined') return;
@@ -128,7 +135,7 @@ export default function CallModal({
         osc.start(now);
         osc.stop(now + 0.55);
       } catch {
-        // ignore if audio context blocked
+        // ignore
       }
     };
 
@@ -157,10 +164,21 @@ export default function CallModal({
     };
 
     tryPlay(remoteAudioRef.current);
-    if (effectiveType === 'video') {
-      tryPlay(remoteVideoRef.current);
+    tryPlay(remoteVideoRef.current);
+  }, []);
+
+  // Re-attach local & remote video streams whenever UI switches from audio -> video
+  useEffect(() => {
+    if (activeCallType !== 'video') return;
+    if (localVideoRef.current && localStreamRef.current) {
+      localVideoRef.current.srcObject = localStreamRef.current;
+      localVideoRef.current.muted = true;
+      localVideoRef.current.play().catch(() => {});
     }
-  }, [effectiveType]);
+    if (remoteVideoRef.current && remoteStreamRef.current) {
+      playRemoteMedia();
+    }
+  }, [activeCallType, playRemoteMedia]);
 
   const flushLocalCandidates = useCallback(async () => {
     if (endedRef.current || !callIdRef.current || pendingLocalCandidatesRef.current.length === 0) {
@@ -197,6 +215,7 @@ export default function CallModal({
       flushTimerRef.current = null;
     }
     pendingLocalCandidatesRef.current = [];
+    videoSenderRef.current = null;
 
     if (pcRef.current) {
       try {
@@ -242,7 +261,11 @@ export default function CallModal({
               'Content-Type': 'application/json',
               ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
-            body: JSON.stringify({ callId: currentCallId, status: finalStatus }),
+            body: JSON.stringify({
+              callId: currentCallId,
+              status: finalStatus,
+              durationSeconds: elapsedRef.current,
+            }),
           });
         } catch {
           // ignore
@@ -254,7 +277,6 @@ export default function CallModal({
     [cleanup]
   );
 
-  // Also end call cleanly if user closes/refreshes tab
   useEffect(() => {
     const handleUnload = () => {
       if (!endedRef.current && callIdRef.current) {
@@ -275,7 +297,7 @@ export default function CallModal({
   }, []);
 
   const setupPeerConnection = useCallback(
-    async (isVideo) => {
+    async (isVideo, isOfferer) => {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -300,19 +322,32 @@ export default function CallModal({
       const remoteStream = new MediaStream();
       remoteStreamRef.current = remoteStream;
 
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      // Add audio track
+      stream.getAudioTracks().forEach((track) => pc.addTrack(track, stream));
+
+      // Always negotiate a video transceiver so Audio -> Video upgrade works instantly with ZERO renegotiation!
+      const videoTrack = stream.getVideoTracks()[0] || null;
+      if (isOfferer) {
+        const videoTransceiver = pc.addTransceiver(videoTrack || 'video', {
+          direction: 'sendrecv',
+          streams: videoTrack ? [stream] : [],
+        });
+        videoSenderRef.current = videoTransceiver.sender;
+      } else if (videoTrack) {
+        videoSenderRef.current = pc.addTrack(videoTrack, stream);
+      }
 
       pc.ontrack = (event) => {
+        const track = event.track;
+        if (track && !remoteStream.getTracks().some((t) => t.id === track.id)) {
+          remoteStream.addTrack(track);
+        }
         if (event.streams && event.streams[0]) {
-          event.streams[0].getTracks().forEach((track) => {
-            if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
-              remoteStream.addTrack(track);
+          event.streams[0].getTracks().forEach((t) => {
+            if (!remoteStream.getTracks().some((existing) => existing.id === t.id)) {
+              remoteStream.addTrack(t);
             }
           });
-        } else if (event.track) {
-          if (!remoteStream.getTracks().some((t) => t.id === event.track.id)) {
-            remoteStream.addTrack(event.track);
-          }
         }
         playRemoteMedia();
       };
@@ -345,25 +380,25 @@ export default function CallModal({
     [playRemoteMedia, queueLocalCandidate, endCall]
   );
 
-  // Start outgoing call ONCE on mount (immune to parent re-renders!)
+  // Start outgoing call ONCE on mount
   useEffect(() => {
     if (mode !== 'outgoing' || startedRef.current) return;
     startedRef.current = true;
 
     const start = async () => {
       try {
-        const isVideo = effectiveType === 'video';
-        const pc = await setupPeerConnection(isVideo);
+        const isVideo = initialType === 'video';
+        const pc = await setupPeerConnection(isVideo, true);
         const offer = await pc.createOffer({
           offerToReceiveAudio: true,
-          offerToReceiveVideo: isVideo,
+          offerToReceiveVideo: true,
         });
         await pc.setLocalDescription(offer);
 
         const target = targetUserRef.current;
         const res = await callAPI.startCall({
           targetUserId: target?._id || target?.id || null,
-          callType: effectiveType,
+          callType: initialType,
           offer: { type: offer.type, sdp: offer.sdp },
         });
 
@@ -388,24 +423,36 @@ export default function CallModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Accept incoming call (inside user click gesture -> unlocks mobile audio!)
+  // Accept incoming call
   const handleAcceptIncoming = async () => {
     try {
       setStatus('connecting');
       setErrorMsg('');
 
-      // Pre-unlock audio element inside click gesture for iOS Safari / Android Chrome
       if (remoteAudioRef.current) {
         remoteAudioRef.current.muted = false;
         remoteAudioRef.current.volume = 1.0;
       }
 
       const incoming = incomingCallRef.current;
-      const isVideo = (incoming?.callType || effectiveType) === 'video';
-      const pc = await setupPeerConnection(isVideo);
+      const isVideo = (incoming?.callType || initialType) === 'video';
+      const pc = await setupPeerConnection(isVideo, false);
 
       if (incoming?.offer) {
         await pc.setRemoteDescription(new RTCSessionDescription(incoming.offer));
+      }
+
+      // Grab the negotiated video transceiver sender on callee side too (for Audio -> Video upgrade!)
+      const videoTransceiver = pc
+        .getTransceivers()
+        .find((t) => t.receiver?.track?.kind === 'video' || t.sender?.track?.kind === 'video');
+      if (videoTransceiver) {
+        videoTransceiver.direction = 'sendrecv';
+        videoSenderRef.current = videoTransceiver.sender;
+        const existingLocalVideo = localStreamRef.current?.getVideoTracks()?.[0];
+        if (existingLocalVideo) {
+          await videoTransceiver.sender.replaceTrack(existingLocalVideo);
+        }
       }
 
       const answer = await pc.createAnswer();
@@ -434,7 +481,7 @@ export default function CallModal({
     }
   };
 
-  // Poll signaling state every 1.5s for answer, ICE candidates, and synced hangup
+  // Poll signaling state every 1.5s (answer, ICE candidates, hangup, AND Audio->Video upgrade!)
   useEffect(() => {
     const timer = setInterval(async () => {
       if (endedRef.current || !callIdRef.current) return;
@@ -446,6 +493,11 @@ export default function CallModal({
         if (call.status === 'rejected' || call.status === 'ended') {
           endCall(false);
           return;
+        }
+
+        // Sync if the other side upgraded Audio Call -> Video Call!
+        if (call.callType === 'video') {
+          setActiveCallType((prev) => (prev !== 'video' ? 'video' : prev));
         }
 
         const pc = pcRef.current;
@@ -486,7 +538,6 @@ export default function CallModal({
     return () => clearInterval(timer);
   }, [mode, endCall]);
 
-  // Call duration timer
   useEffect(() => {
     if (status !== 'connected') return;
     const t = setInterval(() => setElapsed((s) => s + 1), 1000);
@@ -501,39 +552,156 @@ export default function CallModal({
     setIsMuted(!isMuted);
   };
 
-  const toggleCamera = () => {
-    if (!localStreamRef.current) return;
-    localStreamRef.current.getVideoTracks().forEach((track) => {
-      track.enabled = isCameraOff;
-    });
-    setIsCameraOff(!isCameraOff);
+  // Helper to get a camera stream reliably on mobile (supports exact facingMode + device cycling)
+  const acquireVideoTrack = async (targetFacing) => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: targetFacing }, width: { ideal: 640 }, height: { ideal: 480 } },
+      });
+      return s.getVideoTracks()[0];
+    } catch {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: targetFacing, width: { ideal: 640 }, height: { ideal: 480 } },
+        });
+        return s.getVideoTracks()[0];
+      } catch {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cameras = devices.filter((d) => d.kind === 'videoinput');
+        if (cameras.length > 1) {
+          const picked = targetFacing === 'environment' ? cameras[cameras.length - 1] : cameras[0];
+          const s = await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: picked.deviceId } },
+          });
+          return s.getVideoTracks()[0];
+        }
+        const s = await navigator.mediaDevices.getUserMedia({ video: true });
+        return s.getVideoTracks()[0];
+      }
+    }
   };
 
-  const flipCamera = async () => {
-    if (!localStreamRef.current || !pcRef.current || effectiveType !== 'video') return;
-    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
-    try {
-      const newStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: nextFacing, width: { ideal: 640 }, height: { ideal: 480 } },
-      });
-      const newVideoTrack = newStream.getVideoTracks()[0];
-      const sender = pcRef.current.getSenders().find((s) => s.track?.kind === 'video');
-      if (sender && newVideoTrack) {
-        await sender.replaceTrack(newVideoTrack);
+  // Toggle Camera ON/OFF — also seamlessly upgrades Audio Call -> Video Call!
+  const toggleCamera = async () => {
+    if (!pcRef.current || !localStreamRef.current) return;
+    setErrorMsg('');
+
+    const existingTracks = localStreamRef.current.getVideoTracks();
+
+    // Case 1: Audio call (no video track yet) OR camera was stopped -> Turn camera ON & upgrade to Video Call!
+    if (existingTracks.length === 0 || isCameraOff) {
+      if (existingTracks.length > 0 && existingTracks[0].readyState === 'live') {
+        existingTracks.forEach((t) => {
+          t.enabled = true;
+        });
+        setIsCameraOff(false);
+        setActiveCallType('video');
+        return;
       }
-      localStreamRef.current.getVideoTracks().forEach((t) => {
+
+      try {
+        const newVideoTrack = await acquireVideoTrack(facingMode);
+        if (!newVideoTrack) throw new Error('Camera unavailable.');
+
+        // Remove any ended old video tracks
+        existingTracks.forEach((t) => {
+          t.stop();
+          localStreamRef.current.removeTrack(t);
+        });
+        localStreamRef.current.addTrack(newVideoTrack);
+
+        // Attach to pre-negotiated video sender
+        let sender =
+          videoSenderRef.current ||
+          pcRef.current.getSenders().find((s) => s.track?.kind === 'video') ||
+          pcRef.current
+            .getTransceivers()
+            .find((t) => t.receiver?.track?.kind === 'video')?.sender;
+
+        if (sender) {
+          videoSenderRef.current = sender;
+          await sender.replaceTrack(newVideoTrack);
+        }
+
+        setIsCameraOff(false);
+        setActiveCallType('video');
+
+        if (localVideoRef.current) {
+          localVideoRef.current.srcObject = localStreamRef.current;
+          localVideoRef.current.muted = true;
+          localVideoRef.current.play().catch(() => {});
+        }
+
+        // Notify the other peer to switch UI to Video Call
+        if (callIdRef.current) {
+          callAPI.updateCall({ callId: callIdRef.current, callType: 'video' }).catch(() => {});
+        }
+      } catch (err) {
+        setErrorMsg(err?.message || 'Could not access camera.');
+      }
+      return;
+    }
+
+    // Case 2: Camera is currently ON -> Mute/disable video track
+    existingTracks.forEach((t) => {
+      t.enabled = false;
+    });
+    setIsCameraOff(true);
+  };
+
+  // Mobile-safe Front / Back Camera Switch (stops old camera BEFORE opening new one!)
+  const flipCamera = async () => {
+    if (isFlipping || !localStreamRef.current || !pcRef.current || isCameraOff) return;
+    setIsFlipping(true);
+    setErrorMsg('');
+
+    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+    const sender =
+      videoSenderRef.current ||
+      pcRef.current.getSenders().find((s) => s.track?.kind === 'video');
+
+    try {
+      // CRITICAL FOR MOBILE: Release the current camera hardware BEFORE opening the other camera!
+      const oldTracks = localStreamRef.current.getVideoTracks();
+      oldTracks.forEach((t) => {
         t.stop();
         localStreamRef.current.removeTrack(t);
       });
-      if (newVideoTrack) {
-        localStreamRef.current.addTrack(newVideoTrack);
+
+      const newVideoTrack = await acquireVideoTrack(nextFacing);
+      if (!newVideoTrack) throw new Error('Could not switch camera.');
+
+      localStreamRef.current.addTrack(newVideoTrack);
+      if (sender) {
+        videoSenderRef.current = sender;
+        await sender.replaceTrack(newVideoTrack);
       }
+
       if (localVideoRef.current) {
         localVideoRef.current.srcObject = localStreamRef.current;
+        localVideoRef.current.muted = true;
+        localVideoRef.current.play().catch(() => {});
       }
+
       setFacingMode(nextFacing);
     } catch {
-      // single camera device
+      // Fallback: restore previous camera if device only has one camera
+      try {
+        const fallbackTrack = await acquireVideoTrack(facingMode);
+        if (fallbackTrack && localStreamRef.current) {
+          localStreamRef.current.addTrack(fallbackTrack);
+          if (sender) await sender.replaceTrack(fallbackTrack);
+          if (localVideoRef.current) {
+            localVideoRef.current.srcObject = localStreamRef.current;
+            localVideoRef.current.play().catch(() => {});
+          }
+        }
+      } catch {
+        // ignore
+      }
+      setErrorMsg('Only one camera detected or camera switch blocked.');
+    } finally {
+      setIsFlipping(false);
     }
   };
 
@@ -554,7 +722,7 @@ export default function CallModal({
 
   const statusLabel =
     status === 'incoming'
-      ? effectiveType === 'video'
+      ? activeCallType === 'video'
         ? 'Incoming video call...'
         : 'Incoming audio call...'
       : status === 'connecting'
@@ -568,7 +736,7 @@ export default function CallModal({
       <div className="relative w-full max-w-lg rounded-3xl overflow-hidden bg-neutral-950 border border-neutral-800 shadow-2xl text-white">
         <audio ref={remoteAudioRef} autoPlay playsInline />
 
-        {effectiveType === 'video' ? (
+        {activeCallType === 'video' ? (
           <div className="relative h-[440px] sm:h-[500px] bg-neutral-900 flex items-center justify-center">
             <video
               ref={remoteVideoRef}
@@ -592,7 +760,9 @@ export default function CallModal({
               autoPlay
               playsInline
               muted
-              className="absolute top-4 right-4 w-28 h-36 rounded-2xl object-cover border border-white/20 bg-black shadow-lg"
+              className={`absolute top-4 right-4 w-28 h-36 rounded-2xl object-cover border border-white/20 bg-black shadow-lg ${
+                isCameraOff ? 'opacity-30' : ''
+              }`}
             />
             {status === 'connected' && (
               <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/60 text-xs font-mono">
@@ -647,7 +817,7 @@ export default function CallModal({
                 className="w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-500 flex items-center justify-center text-xl transition-transform hover:scale-105 cursor-pointer"
                 aria-label="Accept call"
               >
-                {effectiveType === 'video' ? <FiVideo /> : <FiPhone />}
+                {activeCallType === 'video' ? <FiVideo /> : <FiPhone />}
               </button>
             </>
           ) : (
@@ -658,38 +828,42 @@ export default function CallModal({
                   isMuted ? 'bg-red-500/20 text-red-400' : 'bg-neutral-800 hover:bg-neutral-700'
                 }`}
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
+                title={isMuted ? 'Unmute' : 'Mute'}
               >
                 {isMuted ? <FiMicOff /> : <FiMic />}
               </button>
 
-              {effectiveType === 'video' && (
-                <>
-                  <button
-                    onClick={toggleCamera}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center text-lg transition-colors cursor-pointer ${
-                      isCameraOff
-                        ? 'bg-red-500/20 text-red-400'
-                        : 'bg-neutral-800 hover:bg-neutral-700'
-                    }`}
-                    aria-label={isCameraOff ? 'Turn camera on' : 'Turn camera off'}
-                  >
-                    {isCameraOff ? <FiVideoOff /> : <FiVideo />}
-                  </button>
-                  <button
-                    onClick={flipCamera}
-                    className="w-12 h-12 rounded-full bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center text-lg transition-colors cursor-pointer"
-                    aria-label="Switch camera"
-                    title="Switch Camera"
-                  >
-                    <FiRefreshCw />
-                  </button>
-                </>
+              {/* Camera button always available — switches Audio Call -> Video Call anytime! */}
+              <button
+                onClick={toggleCamera}
+                className={`w-12 h-12 rounded-full flex items-center justify-center text-lg transition-colors cursor-pointer ${
+                  isCameraOff
+                    ? 'bg-neutral-800 hover:bg-emerald-600 text-neutral-300 hover:text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                }`}
+                aria-label={isCameraOff ? 'Switch to Video / Turn Camera On' : 'Turn Camera Off'}
+                title={isCameraOff ? 'Switch to Video Call' : 'Turn Camera Off'}
+              >
+                {isCameraOff ? <FiVideoOff /> : <FiVideo />}
+              </button>
+
+              {!isCameraOff && (
+                <button
+                  onClick={flipCamera}
+                  disabled={isFlipping}
+                  className="w-12 h-12 rounded-full bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center text-lg transition-colors disabled:opacity-50 cursor-pointer"
+                  aria-label="Switch front/back camera"
+                  title="Switch Front / Back Camera"
+                >
+                  <FiRefreshCw className={isFlipping ? 'animate-spin' : ''} />
+                </button>
               )}
 
               <button
                 onClick={() => endCall(true)}
                 className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center text-xl transition-transform hover:scale-105 cursor-pointer"
                 aria-label="End call"
+                title="End Call"
               >
                 <FiPhoneOff />
               </button>

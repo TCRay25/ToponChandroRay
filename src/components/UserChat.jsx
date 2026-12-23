@@ -59,7 +59,10 @@ export default function UserChat({ user }) {
     }
   };
 
-  const handleCloseCall = useCallback(() => setActiveCall(null), []);
+  const handleCloseCall = useCallback(() => {
+    setActiveCall(null);
+    setTimeout(loadChat, 600);
+  }, [loadChat]);
 
   return (
     <section className="w-full max-w-4xl mx-auto">

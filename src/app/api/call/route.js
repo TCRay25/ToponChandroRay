@@ -126,14 +126,14 @@ export async function PATCH(request) {
   try {
     await ensureCallTable();
     const body = await request.json();
-    const { callId, status, answer, candidate, candidates } = body;
+    const { callId, status, answer, candidate, candidates, callType } = body;
 
     if (!callId) {
       return NextResponse.json({ success: false, message: 'callId is required.' }, { status: 400 });
     }
 
     const existing = await queryOne(
-      `SELECT id, caller_id, callee_id FROM public.call_signals WHERE id = $1 AND (caller_id = $2 OR callee_id = $2)`,
+      `SELECT id, caller_id, callee_id, call_type, status, updated_at FROM public.call_signals WHERE id = $1 AND (caller_id = $2 OR callee_id = $2)`,
       [callId, user.id]
     );
     if (!existing) {
@@ -167,6 +167,10 @@ export async function PATCH(request) {
       params.push(status);
       updates.push(`status = $${params.length}`);
     }
+    if (callType && ['audio', 'video'].includes(callType)) {
+      params.push(callType);
+      updates.push(`call_type = $${params.length}`);
+    }
     if (answer) {
       params.push(JSON.stringify(answer));
       updates.push(`answer = $${params.length}::jsonb`);
@@ -181,6 +185,79 @@ export async function PATCH(request) {
       `UPDATE public.call_signals SET ${updates.join(', ')}, updated_at = NOW() WHERE id = $${params.length} RETURNING *`,
       params
     );
+
+    // Log call history into the chat thread once when a call transitions to ended/rejected
+    if (
+      (status === 'ended' || status === 'rejected') &&
+      existing.status !== 'ended' &&
+      existing.status !== 'rejected'
+    ) {
+      try {
+        await query(`
+          ALTER TABLE public.chat_messages
+            ADD COLUMN IF NOT EXISTS attachment_url text,
+            ADD COLUMN IF NOT EXISTS attachment_type text,
+            ADD COLUMN IF NOT EXISTS attachment_name text;
+        `);
+
+        const callerRow = await queryOne(`SELECT id, role FROM public.users WHERE id = $1`, [
+          existing.caller_id,
+        ]);
+        const sessionOwnerId =
+          callerRow?.role === 'admin' ? existing.callee_id : existing.caller_id;
+
+        let session = await queryOne(`SELECT id FROM public.chat_sessions WHERE user_id = $1`, [
+          sessionOwnerId,
+        ]);
+        if (!session) {
+          session = await insertRow('chat_sessions', {
+            user_id: sessionOwnerId,
+            last_message_at: new Date().toISOString(),
+            is_archived: false,
+            admin_has_unread: false,
+            user_has_unread: false,
+          });
+        } else {
+          await query(
+            `UPDATE public.chat_sessions SET last_message_at = NOW(), is_archived = false WHERE id = $1`,
+            [session.id]
+          );
+        }
+
+        const kind = (updated.call_type || existing.call_type) === 'video' ? 'video' : 'audio';
+        const kindLabel = kind === 'video' ? 'Video call' : 'Audio call';
+
+        let logText = '';
+        let callOutcome = 'missed';
+        if (existing.status === 'accepted') {
+          const secs = Number(body.durationSeconds);
+          const safeSecs =
+            Number.isFinite(secs) && secs >= 0
+              ? Math.floor(secs)
+              : Math.max(0, Math.floor((Date.now() - new Date(existing.updated_at).getTime()) / 1000));
+          const mm = String(Math.floor(safeSecs / 60)).padStart(2, '0');
+          const ss = String(safeSecs % 60).padStart(2, '0');
+          logText = `${kindLabel} · ${mm}:${ss}`;
+          callOutcome = 'completed';
+        } else if (status === 'rejected') {
+          logText = `Declined ${kind} call`;
+          callOutcome = 'declined';
+        } else {
+          logText = `Missed ${kind} call`;
+          callOutcome = 'missed';
+        }
+
+        await insertRow('chat_messages', {
+          session_id: session.id,
+          sender_id: existing.caller_id,
+          message: logText,
+          attachment_type: 'call',
+          attachment_name: `${kind}:${callOutcome}`,
+        });
+      } catch (logErr) {
+        console.error('Failed to save call history to chat:', logErr.message);
+      }
+    }
 
     return NextResponse.json({ success: true, data: mapRowToApi(updated) });
   } catch (error) {
