@@ -122,7 +122,7 @@ function App() {
 
   // Global incoming Audio/Video Call listener for logged-in users & admin
   useEffect(() => {
-    if (!user.isLoggedIn) return;
+    if (!user.isLoggedIn || incomingCall) return;
     const poll = async () => {
       try {
         const res = await callAPI.pollIncoming();
@@ -133,9 +133,9 @@ function App() {
         // ignore transient poll error
       }
     };
-    const timer = setInterval(poll, 3500);
+    const timer = setInterval(poll, 4000);
     return () => clearInterval(timer);
-  }, [user.isLoggedIn]);
+  }, [user.isLoggedIn, incomingCall]);
 
   if (showIntro || !profileData) {
     return (

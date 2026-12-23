@@ -126,14 +126,14 @@ export async function PATCH(request) {
   try {
     await ensureCallTable();
     const body = await request.json();
-    const { callId, status, answer, candidate } = body;
+    const { callId, status, answer, candidate, candidates } = body;
 
     if (!callId) {
       return NextResponse.json({ success: false, message: 'callId is required.' }, { status: 400 });
     }
 
     const existing = await queryOne(
-      `SELECT * FROM public.call_signals WHERE id = $1 AND (caller_id = $2 OR callee_id = $2)`,
+      `SELECT id, caller_id, callee_id FROM public.call_signals WHERE id = $1 AND (caller_id = $2 OR callee_id = $2)`,
       [callId, user.id]
     );
     if (!existing) {
@@ -141,13 +141,21 @@ export async function PATCH(request) {
     }
 
     const isCaller = existing.caller_id === user.id;
+    const candidateBatch = Array.isArray(candidates)
+      ? candidates
+      : candidate
+        ? [candidate]
+        : [];
 
-    if (candidate) {
+    if (candidateBatch.length > 0) {
       const col = isCaller ? 'caller_candidates' : 'callee_candidates';
-      const currentList = Array.isArray(existing[col]) ? existing[col] : [];
       const updated = await queryOne(
-        `UPDATE public.call_signals SET ${col} = $1::jsonb, updated_at = NOW() WHERE id = $2 RETURNING *`,
-        [JSON.stringify([...currentList, candidate]), callId]
+        `UPDATE public.call_signals
+         SET ${col} = COALESCE(${col}, '[]'::jsonb) || $1::jsonb,
+             updated_at = NOW()
+         WHERE id = $2
+         RETURNING *`,
+        [JSON.stringify(candidateBatch), callId]
       );
       return NextResponse.json({ success: true, data: mapRowToApi(updated) });
     }

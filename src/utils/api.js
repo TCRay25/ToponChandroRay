@@ -182,8 +182,8 @@ export const userAPI = {
 // PROJECTS, SKILLS, CERTIFICATES, TESTIMONIALS, EDUCATION APIs
 // ============================================================
 export const projectsAPI = {
-  getAll: async () => (await fetch(`${BASE_URL}/projects`)).json(),
-  getFeatured: async () => (await fetch(`${BASE_URL}/projects/featured`)).json(),
+  getAll: async () => (await fetch(`${BASE_URL}/projects`, { cache: 'no-store' })).json(),
+  getFeatured: async () => (await fetch(`${BASE_URL}/projects/featured`, { cache: 'no-store' })).json(),
   create: async (formData) => {
     const isForm = formData instanceof FormData;
     const res = await fetch(`${BASE_URL}/projects`, {

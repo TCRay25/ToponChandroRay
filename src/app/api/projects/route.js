@@ -4,6 +4,8 @@ import { requireAdmin } from '@/lib/auth';
 import { uploadFormFileToCloudinary } from '@/lib/cloudinary';
 import { mapRowToApi, mapRowsToApi } from '@/lib/mappers';
 
+export const dynamic = 'force-dynamic';
+
 function parseArrayField(val) {
   if (!val) return [];
   if (Array.isArray(val)) return val;

@@ -227,42 +227,51 @@ export default function About({ profile: initialProfile }) {
 
   const [activeFilter, setActiveFilter] = useState('all');
 
-  // ৪. ডাইনামিক গিটহাব অ্যাক্টিভিটি গ্রাফ
+  // ৪. ডাইনামিক প্রজেক্ট অ্যাক্টিভিটি পালস গ্রাফ (সবসময় আজকের দিন পর্যন্ত ইনক্লুড করবে)
   useEffect(() => {
-    if (isLoadingProjects) return; // Wait for projects to be loaded
+    if (isLoadingProjects) return;
     setIsLoadingContributions(true);
 
+    const toLocalDateKey = (input) => {
+      const d = new Date(input);
+      if (Number.isNaN(d.getTime())) return null;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    const totalDays = 24 * 7;
+
     if (!projects || projects.length === 0) {
-      setContributionData(Array.from({ length: 24 * 7 }, () => 0));
+      setContributionData(Array.from({ length: totalDays }, () => 0));
       setIsLoadingContributions(false);
       return;
     }
 
     const contributionsByDate = new Map();
-    projects.forEach(project => {
-      if (project.createdAt) {
-        const date = new Date(project.createdAt).toISOString().split('T')[0];
-        contributionsByDate.set(date, (contributionsByDate.get(date) || 0) + 1);
+    projects.forEach((project) => {
+      const key = toLocalDateKey(project.createdAt || project.updatedAt || Date.now());
+      if (key) {
+        contributionsByDate.set(key, (contributionsByDate.get(key) || 0) + 1);
       }
     });
 
     const maxProjectsInDay = Math.max(...contributionsByDate.values(), 1);
     const levelScale = 4 / maxProjectsInDay;
 
-    const totalDays = 24 * 7;
     const today = new Date();
-    const startDate = new Date();
+    today.setHours(0, 0, 0, 0);
+    const startDate = new Date(today);
     startDate.setDate(today.getDate() - (totalDays - 1));
-    const startDayOfWeek = startDate.getDay();
-    startDate.setDate(startDate.getDate() - startDayOfWeek);
 
     const matrix = Array.from({ length: totalDays }).map((_, i) => {
       const date = new Date(startDate);
       date.setDate(startDate.getDate() + i);
-      const dateString = date.toISOString().split('T')[0];
+      const dateString = toLocalDateKey(date);
       const projectCountOnDate = contributionsByDate.get(dateString) || 0;
       if (projectCountOnDate === 0) return 0;
-      return Math.max(1, Math.ceil(projectCountOnDate * levelScale));
+      return Math.max(1, Math.min(4, Math.ceil(projectCountOnDate * levelScale)));
     });
 
     setContributionData(matrix);

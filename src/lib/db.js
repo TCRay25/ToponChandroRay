@@ -18,8 +18,8 @@ export function getPool() {
   const pool = new Pool({
     connectionString,
     ssl: isLocal ? false : { rejectUnauthorized: false },
-    max: 10,
-    idleTimeoutMillis: 30000,
+    max: isLocal ? 5 : 2,
+    idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 10000,
   });
 
