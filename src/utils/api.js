@@ -329,6 +329,24 @@ export const chatAPI = {
     })).json(),
 };
 
+export const callAPI = {
+  pollIncoming: async () => (await fetch(`${BASE_URL}/call`, { headers: getHeaders(true) })).json(),
+  getCall: async (callId) =>
+    (await fetch(`${BASE_URL}/call?callId=${encodeURIComponent(callId)}`, { headers: getHeaders(true) })).json(),
+  startCall: async ({ targetUserId = null, callType = 'audio', offer }) =>
+    (await fetch(`${BASE_URL}/call`, {
+      method: 'POST',
+      headers: getHeaders(true),
+      body: JSON.stringify({ targetUserId, callType, offer }),
+    })).json(),
+  updateCall: async (payload) =>
+    (await fetch(`${BASE_URL}/call`, {
+      method: 'PATCH',
+      headers: getHeaders(true),
+      body: JSON.stringify(payload),
+    })).json(),
+};
+
 // ============================================================
 // CMS APIs (BLOG, PRODUCT, CATEGORY, FAQ, SOCIAL, BANNER)
 // ============================================================

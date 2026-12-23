@@ -4,7 +4,8 @@ import React, { useState, useEffect, Suspense, useCallback } from 'react';
 import Layout from './components/Layout';
 import Toast from './components/Toast';
 import ErrorBoundary from './components/ErrorBoundary';
-import { authAPI, profileAPI } from './utils/api';
+import CallModal from './components/CallModal';
+import { authAPI, callAPI, profileAPI } from './utils/api';
 import { sanitizeProfile } from './utils/profileSanitizer';
 
 const Hero = React.lazy(() => import('./sections/Hero'));
@@ -20,6 +21,7 @@ const Certificates = React.lazy(() => import('./sections/Certificates'));
 const Education = React.lazy(() => import('./sections/Education'));
 const Testimonials = React.lazy(() => import('./sections/Testimonials'));
 const Admin = React.lazy(() => import('./sections/Admin'));
+const LiveChat = React.lazy(() => import('./components/admin/LiveChat'));
 const NotFound = React.lazy(() => import('./sections/NotFound'));
 const EmailVerificationStatus = React.lazy(() => import('./sections/EmailVerificationStatus'));
 const Payment = React.lazy(() => import('./sections/Payment'));
@@ -31,6 +33,7 @@ function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [profileData, setProfileData] = useState(null);
   const [estimation, setEstimation] = useState(null);
+  const [incomingCall, setIncomingCall] = useState(null);
   const [notification, setNotification] = useState({ show: false, message: '', type: 'success' });
 
   const [user, setUser] = useState({
@@ -111,10 +114,27 @@ function App() {
 
   useEffect(() => {
     if (!profileData) return;
-    if (activeTab !== 'admin' && activeTab !== 'auth-portal') {
+    if (activeTab !== 'admin' && activeTab !== 'auth-portal' && activeTab !== 'live-chat') {
       refreshProfileData();
     }
   }, [activeTab, refreshProfileData]);
+
+  // Global incoming Audio/Video Call listener for logged-in users & admin
+  useEffect(() => {
+    if (!user.isLoggedIn) return;
+    const poll = async () => {
+      try {
+        const res = await callAPI.pollIncoming();
+        if (res.success && res.data && res.data.status === 'ringing') {
+          setIncomingCall((prev) => (prev?.id === res.data.id ? prev : res.data));
+        }
+      } catch {
+        // ignore transient poll error
+      }
+    };
+    const timer = setInterval(poll, 3500);
+    return () => clearInterval(timer);
+  }, [user.isLoggedIn]);
 
   if (showIntro || !profileData) {
     return (
@@ -227,6 +247,11 @@ function App() {
           );
         }
         return <NotFound setActiveTab={setActiveTab} />;
+      case 'live-chat':
+        if (user.isLoggedIn && user.role === 'admin') {
+          return <LiveChat adminUser={user} />;
+        }
+        return <NotFound setActiveTab={setActiveTab} />;
       case 'email-verified':
         return <EmailVerificationStatus status="success" setActiveTab={setActiveTab} />;
       case 'email-verification-failed':
@@ -263,6 +288,14 @@ function App() {
           <div className="animate-fadeIn transition-all duration-300">{renderSection()}</div>
         </ErrorBoundary>
       </Suspense>
+      {incomingCall && (
+        <CallModal
+          mode="incoming"
+          callType={incomingCall.callType || 'audio'}
+          incomingCall={incomingCall}
+          onClose={() => setIncomingCall(null)}
+        />
+      )}
       {notification.show && (
         <Toast
           message={notification.message}

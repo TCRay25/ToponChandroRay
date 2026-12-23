@@ -3,7 +3,6 @@ import { useTheme } from '../context/ThemeContext';
 import DashboardSummary from '../components/admin/DashboardSummary';
 import UserManager from '../components/admin/UserManager';
 import PaymentConfirmationViewer from '../components/admin/PaymentConfirmationViewer';
-import LiveChat from '../components/admin/LiveChat';
 import ProjectPlanChart from '../components/admin/ProjectPlanChart';
 import NavigationEditor from '../components/admin/NavigationEditor';
 import WebsiteSettingsEditor from '../components/admin/WebsiteSettingsEditor';
@@ -62,11 +61,6 @@ export default function Admin({ user, profile, refreshProfile, showToast }) {
         { id: 'users', label: 'Users', icon: <FiUsers /> },
         { id: 'payments', label: 'Payment Methods', icon: <FiDollarSign /> },
         { id: 'confirmations', label: 'Confirmations', icon: <FiCreditCard /> },
-      ]
-    },
-    {
-      title: 'Live Tools', items: [
-        { id: 'chat', label: 'Live Chat', icon: <FiMessageCircle /> },
         { id: 'planner', label: 'Project Planner', icon: <FiBarChart2 /> },
       ]
     }
@@ -101,7 +95,6 @@ export default function Admin({ user, profile, refreshProfile, showToast }) {
       case 'users': return <UserManager currentUser={user} />;
       case 'payments': return <PaymentEditor {...commonProps} />;
       case 'confirmations': return <PaymentConfirmationViewer />;
-      case 'chat': return <LiveChat adminUser={user} />;
       case 'planner': return <ProjectPlanChart {...commonProps} />;
       default: return <DashboardSummary profile={profile} />;
     }

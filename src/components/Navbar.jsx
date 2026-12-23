@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiLogOut, FiMenu, FiMessageSquare, FiSliders, FiUser, FiX } from 'react-icons/fi';
+import { FiLogOut, FiMenu, FiMessageCircle, FiMessageSquare, FiSliders, FiUser, FiX } from 'react-icons/fi';
 import { useTheme } from '../context/ThemeContext';
 import { authAPI } from '../utils/api';
 
@@ -219,6 +219,19 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
             </button>
           ))}
 
+          {user?.isLoggedIn && user?.role === 'admin' && (
+            <button
+              onClick={() => handleNavClick('live-chat')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'live-chat'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
+              }`}
+            >
+              <FiMessageCircle className="text-sm" /> Chat
+            </button>
+          )}
+
           <button
             onClick={toggleTheme}
             className="relative p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-primary hover:shadow-[0_0_12px] hover:shadow-primary/30 transition-all"
@@ -255,6 +268,19 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
         </div>
 
         <div className="xl:hidden flex items-center gap-2">
+          {user?.isLoggedIn && user?.role === 'admin' && (
+            <button
+              onClick={() => handleNavClick('live-chat')}
+              className={`p-2 rounded-xl border transition-colors ${
+                activeTab === 'live-chat'
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'border-neutral-200 dark:border-neutral-800 text-emerald-600 dark:text-emerald-400 hover:border-emerald-500'
+              }`}
+              aria-label="Open Chat"
+            >
+              <FiMessageCircle />
+            </button>
+          )}
           <button onClick={toggleTheme} className="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-primary transition-colors" aria-label="Toggle theme">
             <span key={theme} className="inline-block animate-theme-icon-flip">
               {theme === 'light' ? '🌙' : '☀️'}

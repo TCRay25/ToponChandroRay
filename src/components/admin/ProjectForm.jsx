@@ -211,7 +211,6 @@ export default function ProjectForm({ project, onClose, showToast, onSaveSuccess
                         <input type="checkbox" name="isDelivered" checked={formData.isDelivered} onChange={handleInputChange} className="form-checkbox h-4 w-4 text-emerald-500 rounded border-neutral-700 bg-neutral-800 focus:ring-emerald-500" />
                         <span className="ml-2 text-emerald-400 font-bold">Delivered (Completed)</span>
                     </label>
-                    <InputField label="Order" name="order" type="number" value={formData.order} onChange={handleInputChange} placeholder="0" />
                 </div>
 
                 {/* Save Button */}

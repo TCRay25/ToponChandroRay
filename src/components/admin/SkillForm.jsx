@@ -90,8 +90,6 @@ export default function SkillForm({ skill, onClose, showToast, onSaveSuccess }) 
                     <InputField label="Years of Experience" name="years" type="number" value={formData.years} onChange={handleInputChange} required />
                 </div>
 
-                <InputField label="Display Order" name="order" type="number" value={formData.order} onChange={handleInputChange} />
-
                 <div className="pt-4 border-t border-neutral-800">
                     <button type="submit" disabled={isLoading} className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-bold text-sm bg-accent-purple text-white hover:bg-accent-purple/90 transition-all disabled:bg-neutral-600">
                         {isLoading ? <><FiLoader className="animate-spin" /> Saving...</> : <><FiSave /> Save Skill</>}

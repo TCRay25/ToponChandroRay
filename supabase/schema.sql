@@ -174,6 +174,21 @@ create table if not exists public.chat_messages (
 
 create index if not exists idx_chat_messages_session_id on public.chat_messages(session_id);
 
+-- 8B. CALL SIGNALS (WebRTC Audio & Video Call Signaling)
+create table if not exists public.call_signals (
+  id uuid primary key default gen_random_uuid(),
+  caller_id uuid not null references public.users(id) on delete cascade,
+  callee_id uuid not null references public.users(id) on delete cascade,
+  call_type text not null default 'audio' check (call_type in ('audio', 'video')),
+  status text not null default 'ringing' check (status in ('ringing', 'accepted', 'rejected', 'ended')),
+  offer jsonb,
+  answer jsonb,
+  caller_candidates jsonb default '[]'::jsonb,
+  callee_candidates jsonb default '[]'::jsonb,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
 -- 9. BLOG POSTS
 create table if not exists public.blog_posts (
   id uuid primary key default gen_random_uuid(),

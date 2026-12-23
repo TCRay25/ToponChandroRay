@@ -87,17 +87,10 @@ function SocialLinkForm({ link, onClose, showToast, onSaveSuccess }) {
                     <input name="url" value={formData.url} onChange={handleChange} required placeholder="https://github.com/yourname or mailto:email@example.com"
                         className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-xs font-bold text-neutral-500 mb-1.5">Custom Icon (optional)</label>
-                        <input name="icon" value={formData.icon} onChange={handleChange} placeholder="Icon class or leave blank"
-                            className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-neutral-500 mb-1.5">Display Order</label>
-                        <input name="order" type="number" value={formData.order} onChange={handleChange} min="0"
-                            className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
-                    </div>
+                <div>
+                    <label className="block text-xs font-bold text-neutral-500 mb-1.5">Custom Icon (optional)</label>
+                    <input name="icon" value={formData.icon} onChange={handleChange} placeholder="Icon class or leave blank"
+                        className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
                 </div>
                 <div className="flex items-center gap-3 p-3 bg-neutral-800/50 rounded-lg">
                     <input type="checkbox" id="isActive" name="isActive" checked={formData.isActive} onChange={handleChange} className="w-4 h-4 accent-accent-purple" />

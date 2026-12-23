@@ -69,17 +69,10 @@ function FaqForm({ faq, onClose, showToast, onSaveSuccess }) {
                     <textarea name="answer" value={formData.answer} onChange={handleChange} required rows="4" placeholder="Write a clear, helpful answer..."
                         className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-xs font-bold text-neutral-500 mb-1.5">Category</label>
-                        <input name="category" value={formData.category} onChange={handleChange} placeholder="e.g., pricing, timeline"
-                            className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-neutral-500 mb-1.5">Display Order</label>
-                        <input name="order" type="number" value={formData.order} onChange={handleChange} min="0"
-                            className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
-                    </div>
+                <div>
+                    <label className="block text-xs font-bold text-neutral-500 mb-1.5">Category</label>
+                    <input name="category" value={formData.category} onChange={handleChange} placeholder="e.g., pricing, timeline"
+                        className="w-full p-2.5 text-sm rounded-lg bg-neutral-700/50 border border-neutral-700 focus:ring-1 focus:ring-accent-purple focus:border-accent-purple" />
                 </div>
                 <div className="flex items-center gap-3 p-3 bg-neutral-800/50 rounded-lg">
                     <input type="checkbox" id="isPublished" name="isPublished" checked={formData.isPublished} onChange={handleChange} className="w-4 h-4 accent-accent-purple" />

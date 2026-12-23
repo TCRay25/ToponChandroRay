@@ -157,12 +157,11 @@ const VideoEditor = ({ profile, refetchProfile }) => {
                         </div>
                         <textarea placeholder="Description" rows="3" value={currentVideo.description} onChange={(e) => updateCurrentVideo('description', e.target.value)} className="w-full p-2 text-sm rounded-md bg-neutral-100 dark:bg-neutral-800 border border-light-border dark:border-neutral-700"></textarea>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
                             <select value={currentVideo.videoType} onChange={(e) => updateCurrentVideo('videoType', e.target.value)} className="w-full p-2 text-sm rounded-md bg-neutral-100 dark:bg-neutral-800 border border-light-border dark:border-neutral-700">
                                 <option value="embed">Embed URL</option>
                                 <option value="upload">Uploaded Video</option>
                             </select>
-                            <input type="number" placeholder="Order" value={currentVideo.order} onChange={(e) => updateCurrentVideo('order', Number(e.target.value))} className="w-full p-2 text-sm rounded-md bg-neutral-100 dark:bg-neutral-800 border border-light-border dark:border-neutral-700" />
                         </div>
 
                         <input type="text" placeholder="YouTube link or uploaded file URL" value={currentVideo.videoUrl} onChange={(e) => updateCurrentVideo('videoUrl', e.target.value)} className="w-full p-2 text-sm rounded-md bg-neutral-100 dark:bg-neutral-800 border border-light-border dark:border-neutral-700" />

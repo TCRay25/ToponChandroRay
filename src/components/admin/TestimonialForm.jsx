@@ -80,10 +80,7 @@ export default function TestimonialForm({ testimonial, onClose, showToast, onSav
                 <InputField icon={<FiBriefcase />} label="Company (Optional)" name="company" value={formData.company} onChange={handleInputChange} placeholder="e.g., Acme Inc." />
                 <TextAreaField label="Review" name="review" value={formData.review} onChange={handleInputChange} placeholder="Client's feedback..." required />
 
-                <div className="grid grid-cols-2 gap-4">
-                    <InputField icon={<FiStar />} label="Rating (1-5)" name="rating" type="number" value={formData.rating} onChange={handleInputChange} />
-                    <InputField label="Display Order" name="order" type="number" value={formData.order} onChange={handleInputChange} />
-                </div>
+                <InputField icon={<FiStar />} label="Rating (1-5)" name="rating" type="number" value={formData.rating} onChange={handleInputChange} />
 
                 <div>
                     <label className="block text-xs font-bold text-neutral-500 mb-1.5">Client Image (Optional)</label>
