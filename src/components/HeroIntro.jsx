@@ -121,23 +121,30 @@ export default function HeroIntro({ onComplete, profile }) {
           </div>
         </div>
 
-        {/* হাতের লেখায় বোল্ড নাম (Alex Brush + কাস্টম স্ট্রোক) */}
-        <div className="h-16 sm:h-24 w-full max-w-[92vw] sm:max-w-[560px] flex items-center justify-center overflow-hidden">
-          <svg viewBox="0 0 720 100" className="w-full h-full">
-            <text
-              x="50%"
-              y="66%"
-              textAnchor="middle"
-              className="drawn-text text-5xl sm:text-6xl font-black tracking-wider fill-none stroke-cyan-400 stroke-[2]"
-              style={{
-                fontFamily: "'Alex Brush', 'Palace Script MT', cursive",
-                strokeDasharray: '1200',
-                strokeDashoffset: '1200',
-              }}
-            >
-              {profile?.name || 'TOPON CHANDRO RAY'}
-            </text>
-          </svg>
+        {/* ক্লিন ও শার্প সিনেম্যাটিক নাম অ্যানিমেশন */}
+        <div className="mb-4 px-2 w-full flex flex-col items-center">
+          <motion.h1
+            initial={{ opacity: 0, y: 18, letterSpacing: '0.28em' }}
+            animate={
+              animationPhase !== 'dark'
+                ? { opacity: 1, y: 0, letterSpacing: '0.14em' }
+                : { opacity: 0, y: 18 }
+            }
+            transition={{ duration: 1.1, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="text-2xl sm:text-4xl md:text-5xl font-black uppercase text-white tracking-[0.14em] leading-tight text-center drop-shadow-[0_4px_24px_rgba(34,211,238,0.35)]"
+          >
+            TOPON CHANDRO RAY
+          </motion.h1>
+          <motion.div
+            initial={{ scaleX: 0, opacity: 0 }}
+            animate={
+              animationPhase !== 'dark'
+                ? { scaleX: 1, opacity: 1 }
+                : { scaleX: 0, opacity: 0 }
+            }
+            transition={{ duration: 0.9, delay: 0.85, ease: 'easeOut' }}
+            className="mt-3 h-[2px] w-32 sm:w-48 bg-gradient-to-r from-transparent via-cyan-400 to-transparent"
+          />
         </div>
 
         {/* টাইটেল ও সাব-টেক্সট */}

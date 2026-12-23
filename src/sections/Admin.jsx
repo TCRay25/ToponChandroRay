@@ -73,7 +73,7 @@ export default function Admin({ user, profile, refreshProfile, showToast }) {
     };
 
     switch (activeView) {
-      case 'dashboard': return <DashboardSummary profile={profile} />;
+      case 'dashboard': return <DashboardSummary profile={profile} onNavigate={setActiveView} />;
 
       case 'hero': return <HeroSectionEditor {...commonProps} />;
       case 'about': return <AboutEditor {...commonProps} />;
@@ -105,7 +105,7 @@ export default function Admin({ user, profile, refreshProfile, showToast }) {
         <p className="text-xs sm:text-sm text-neutral-500 mt-1">Welcome, {user.name}. Manage your portfolio content from here.</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 min-w-0 items-start">
         {/* Mobile Collapsible Admin Menu Toggle */}
         <div className="lg:hidden">
           <button
@@ -121,13 +121,13 @@ export default function Admin({ user, profile, refreshProfile, showToast }) {
           </button>
         </div>
 
-        {/* Sidebar — Compact, No Internal Scrollbar */}
-        <aside className={`lg:col-span-3 ${mobileMenuOpen ? 'block' : 'hidden lg:block'}`}>
-          <div className="space-y-3 p-3 lg:p-3.5 rounded-2xl border border-light-border dark:border-neutral-800 bg-white dark:bg-neutral-900/60">
+        {/* Sidebar — Stays fixed/sticky while Main Content scrolls */}
+        <aside className={`lg:col-span-3 lg:sticky lg:top-20 self-start ${mobileMenuOpen ? 'block' : 'hidden lg:block'}`}>
+          <div className="space-y-2.5 p-3 rounded-2xl border border-light-border dark:border-neutral-800 bg-white dark:bg-neutral-900/60">
             {adminSections.map(section => (
               <div key={section.title}>
-                <h4 className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5 px-2">{section.title}</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
+                <h4 className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1 px-2">{section.title}</h4>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-0.5">
                   {section.items.map(item => (
                     <button
                       key={item.id}
