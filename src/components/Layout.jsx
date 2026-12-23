@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import ChatWidget from './ChatWidget';
 import { useTheme } from '../context/ThemeContext';
 
 export default function Layout({ children, activeTab, setActiveTab, user, setUser, profile }) {
@@ -50,7 +49,6 @@ export default function Layout({ children, activeTab, setActiveTab, user, setUse
       </main>
 
       <Footer profile={profile} />
-      <ChatWidget user={user} />
     </div>
   );
 }

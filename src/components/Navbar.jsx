@@ -84,10 +84,10 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
             </div>
           )}
           <button
-            onClick={() => handleNavClick('my-messages')}
-            className={`${mobile ? 'text-sm py-2.5' : 'text-xs py-2'} w-full rounded-xl px-3 text-left font-bold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 transition-colors`}
+            onClick={() => handleNavClick('live-chat')}
+            className={`${mobile ? 'text-sm py-2.5' : 'text-xs py-2'} w-full rounded-xl px-3 text-left font-bold text-emerald-600 dark:text-emerald-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 transition-colors`}
           >
-            <FiMessageSquare /> My Messages
+            <FiMessageCircle /> Chat
           </button>
           {user.role === 'admin' && (
             <button
@@ -219,7 +219,7 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
             </button>
           ))}
 
-          {user?.isLoggedIn && user?.role === 'admin' && (
+          {user?.isLoggedIn && (
             <button
               onClick={() => handleNavClick('live-chat')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
@@ -268,7 +268,7 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
         </div>
 
         <div className="xl:hidden flex items-center gap-2">
-          {user?.isLoggedIn && user?.role === 'admin' && (
+          {user?.isLoggedIn && (
             <button
               onClick={() => handleNavClick('live-chat')}
               className={`p-2 rounded-xl border transition-colors ${

@@ -22,6 +22,7 @@ const Education = React.lazy(() => import('./sections/Education'));
 const Testimonials = React.lazy(() => import('./sections/Testimonials'));
 const Admin = React.lazy(() => import('./sections/Admin'));
 const LiveChat = React.lazy(() => import('./components/admin/LiveChat'));
+const UserChat = React.lazy(() => import('./components/UserChat'));
 const NotFound = React.lazy(() => import('./sections/NotFound'));
 const EmailVerificationStatus = React.lazy(() => import('./sections/EmailVerificationStatus'));
 const Payment = React.lazy(() => import('./sections/Payment'));
@@ -248,10 +249,18 @@ function App() {
         }
         return <NotFound setActiveTab={setActiveTab} />;
       case 'live-chat':
-        if (user.isLoggedIn && user.role === 'admin') {
-          return <LiveChat adminUser={user} />;
+        if (!user.isLoggedIn) {
+          return (
+            <AuthPortal
+              onLoginSuccess={(userData) => {
+                setUser(userData);
+                setActiveTab('live-chat');
+              }}
+              onBackToHome={() => setActiveTab('home')}
+            />
+          );
         }
-        return <NotFound setActiveTab={setActiveTab} />;
+        return user.role === 'admin' ? <LiveChat adminUser={user} /> : <UserChat user={user} />;
       case 'email-verified':
         return <EmailVerificationStatus status="success" setActiveTab={setActiveTab} />;
       case 'email-verification-failed':
