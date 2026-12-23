@@ -2,22 +2,16 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { chatAPI } from '../utils/api';
-import { FiSend, FiPhone, FiVideo, FiMessageCircle } from 'react-icons/fi';
+import { FiPhone, FiVideo, FiMessageCircle } from 'react-icons/fi';
 import Spinner from './ui/Spinner';
 import CallModal from './CallModal';
+import ChatMessageBubble from './ChatMessageBubble';
+import ChatComposer from './ChatComposer';
 
-const formatTime = (iso) => {
-  if (!iso) return '';
-  try {
-    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
-  }
-};
+const SUPPORT_TARGET = { name: 'TOPON CHANDRO RAY', avatarUrl: '/default-profile.jpg' };
 
 export default function UserChat({ user }) {
   const [messages, setMessages] = useState([]);
-  const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [activeCall, setActiveCall] = useState(null); // 'audio' | 'video' | null
   const messagesEndRef = useRef(null);
@@ -44,23 +38,19 @@ export default function UserChat({ user }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    const message = inputText.trim();
-    if (!message) return;
-
+  const handleSend = async (message, attachment) => {
     const optimistic = {
       _id: `local-${Date.now()}`,
       message,
+      ...(attachment || {}),
       isOptimistic: true,
       sender: { _id: user._id, name: user.name, avatarUrl: user.avatarUrl, role: user.role },
       createdAt: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, optimistic]);
-    setInputText('');
 
     try {
-      const res = await chatAPI.sendMessage(message);
+      const res = await chatAPI.sendMessage(message, null, attachment);
       if (res.success && res.data?.session?.messages) {
         setMessages(res.data.session.messages);
       }
@@ -68,6 +58,8 @@ export default function UserChat({ user }) {
       loadChat();
     }
   };
+
+  const handleCloseCall = useCallback(() => setActiveCall(null), []);
 
   return (
     <section className="w-full max-w-4xl mx-auto">
@@ -126,7 +118,7 @@ export default function UserChat({ user }) {
                 Start a conversation
               </p>
               <p className="text-xs text-neutral-500 mt-1">
-                Send a message below or start an audio / video call anytime.
+                Send text, voice notes, photos, videos, files, or start an audio / video call.
               </p>
             </div>
           ) : (
@@ -144,22 +136,7 @@ export default function UserChat({ user }) {
                       className="w-7 h-7 rounded-full object-cover flex-shrink-0"
                     />
                   )}
-                  <div
-                    className={`max-w-[78%] sm:max-w-[70%] px-3.5 py-2.5 rounded-2xl text-sm break-words whitespace-pre-wrap shadow-xs ${
-                      isMine
-                        ? 'bg-emerald-600 text-white rounded-br-sm'
-                        : 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 rounded-bl-sm border border-neutral-200/80 dark:border-neutral-700/60'
-                    } ${msg.isOptimistic ? 'opacity-75' : ''}`}
-                  >
-                    <p>{msg.message}</p>
-                    <p
-                      className={`text-[10px] mt-1 text-right ${
-                        isMine ? 'text-white/75' : 'text-neutral-400'
-                      }`}
-                    >
-                      {formatTime(msg.createdAt)}
-                    </p>
-                  </div>
+                  <ChatMessageBubble msg={msg} isMine={isMine} />
                 </div>
               );
             })
@@ -167,34 +144,16 @@ export default function UserChat({ user }) {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Bar */}
-        <form
-          onSubmit={handleSendMessage}
-          className="p-3 bg-white dark:bg-neutral-950 border-t border-light-border dark:border-neutral-800 flex items-center gap-2"
-        >
-          <input
-            type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder="Type a message..."
-            className="min-w-0 flex-1 px-4 py-2.5 text-sm rounded-full bg-neutral-100 dark:bg-neutral-900 border border-transparent focus:border-emerald-500 outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!inputText.trim()}
-            className="p-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <FiSend />
-          </button>
-        </form>
+        {/* Composer (Text + Voice + Image/Video/File) */}
+        <ChatComposer onSend={handleSend} />
       </div>
 
       {activeCall && (
         <CallModal
           mode="outgoing"
           callType={activeCall}
-          targetUser={{ name: 'TOPON CHANDRO RAY', avatarUrl: '/default-profile.jpg' }}
-          onClose={() => setActiveCall(null)}
+          targetUser={SUPPORT_TARGET}
+          onClose={handleCloseCall}
         />
       )}
     </section>

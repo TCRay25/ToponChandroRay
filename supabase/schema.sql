@@ -168,7 +168,10 @@ create table if not exists public.chat_messages (
   id uuid primary key default gen_random_uuid(),
   session_id uuid not null references public.chat_sessions(id) on delete cascade,
   sender_id uuid not null references public.users(id) on delete cascade,
-  message text not null,
+  message text not null default '',
+  attachment_url text,
+  attachment_type text,
+  attachment_name text,
   created_at timestamptz default now()
 );
 

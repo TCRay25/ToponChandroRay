@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { chatAPI } from '../../utils/api';
 import {
-  FiSend,
   FiMessageCircle,
   FiUser,
   FiArrowLeft,
@@ -13,6 +12,8 @@ import {
 } from 'react-icons/fi';
 import Spinner from '../ui/Spinner';
 import CallModal from '../CallModal';
+import ChatMessageBubble from '../ChatMessageBubble';
+import ChatComposer from '../ChatComposer';
 
 const formatMsgTime = (iso) => {
   if (!iso) return '';
@@ -23,13 +24,22 @@ const formatMsgTime = (iso) => {
   }
 };
 
+const getLastPreview = (msg) => {
+  if (!msg) return 'No messages yet';
+  if (msg.message) return msg.message;
+  if (msg.attachmentType === 'image') return '📷 Photo';
+  if (msg.attachmentType === 'video') return '🎬 Video';
+  if (msg.attachmentType === 'audio') return '🎤 Voice message';
+  if (msg.attachmentType === 'file') return `📎 ${msg.attachmentName || 'File'}`;
+  return 'Attachment';
+};
+
 const LiveChat = ({ adminUser }) => {
   const [sessions, setSessions] = useState([]);
   const [selectedSession, setSelectedSession] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [activeCall, setActiveCall] = useState(null); // { callType: 'audio' | 'video', targetUser }
+  const [activeCall, setActiveCall] = useState(null);
   const messagesEndRef = useRef(null);
   const selectedSessionRef = useRef(null);
 
@@ -77,10 +87,8 @@ const LiveChat = ({ adminUser }) => {
     }
   };
 
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    const message = inputText.trim();
-    if (!message || !selectedSession) return;
+  const handleSend = async (message, attachment) => {
+    if (!selectedSession) return;
 
     const optimisticSession = {
       ...selectedSession,
@@ -90,6 +98,7 @@ const LiveChat = ({ adminUser }) => {
         {
           _id: `local-${Date.now()}`,
           message,
+          ...(attachment || {}),
           isOptimistic: true,
           sender: {
             _id: adminUser._id,
@@ -106,10 +115,9 @@ const LiveChat = ({ adminUser }) => {
     setSessions((prev) =>
       prev.map((s) => (s._id === optimisticSession._id ? optimisticSession : s))
     );
-    setInputText('');
 
     try {
-      const res = await chatAPI.sendMessage(message, selectedSession.user?._id);
+      const res = await chatAPI.sendMessage(message, selectedSession.user?._id, attachment);
       if (res.success && res.data?.session) {
         setSelectedSession(res.data.session);
         setSessions((prev) =>
@@ -120,6 +128,8 @@ const LiveChat = ({ adminUser }) => {
       loadSessions();
     }
   };
+
+  const handleCloseCall = useCallback(() => setActiveCall(null), []);
 
   const filteredSessions = sessions.filter((s) => {
     if (!searchQuery.trim()) return true;
@@ -133,7 +143,7 @@ const LiveChat = ({ adminUser }) => {
   return (
     <section className="w-full max-w-6xl mx-auto">
       <div className="bg-white dark:bg-neutral-950 rounded-2xl border border-light-border dark:border-neutral-800 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100vh-8.5rem)] min-h-[540px]">
-        {/* Left Sidebar — Messenger / WhatsApp Conversation List */}
+        {/* Left Sidebar — Conversation List */}
         <div
           className={`md:col-span-4 border-r border-light-border dark:border-neutral-800 flex flex-col min-h-0 ${
             selectedSession ? 'hidden md:flex' : 'flex'
@@ -208,7 +218,7 @@ const LiveChat = ({ adminUser }) => {
                             : 'text-neutral-500'
                         }`}
                       >
-                        {lastMsg?.message || 'No messages yet'}
+                        {getLastPreview(lastMsg)}
                       </p>
                     </div>
                     {session.adminHasUnread && (
@@ -221,7 +231,7 @@ const LiveChat = ({ adminUser }) => {
           </div>
         </div>
 
-        {/* Right Chat Area — WhatsApp / Messenger Thread + Audio/Video Call */}
+        {/* Right Chat Area */}
         <div
           className={`md:col-span-8 flex flex-col min-h-0 bg-neutral-50/70 dark:bg-neutral-900/40 ${
             !selectedSession ? 'hidden md:flex' : 'flex'
@@ -229,7 +239,7 @@ const LiveChat = ({ adminUser }) => {
         >
           {selectedSession ? (
             <>
-              {/* Header with Audio & Video Call Buttons */}
+              {/* Header with Audio & Video Call */}
               <div className="px-4 py-3 bg-white dark:bg-neutral-950 border-b border-light-border dark:border-neutral-800 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
@@ -254,12 +264,14 @@ const LiveChat = ({ adminUser }) => {
                   </div>
                 </div>
 
-                {/* Audio & Video Call Controls */}
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveCall({ callType: 'audio', targetUser: selectedSession.user })
+                      setActiveCall({
+                        callType: 'audio',
+                        targetUser: { ...selectedSession.user },
+                      })
                     }
                     title="Audio Call"
                     className="p-2.5 rounded-full bg-neutral-100 dark:bg-neutral-900 hover:bg-emerald-500 hover:text-white text-neutral-700 dark:text-neutral-200 transition-colors cursor-pointer"
@@ -269,7 +281,10 @@ const LiveChat = ({ adminUser }) => {
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveCall({ callType: 'video', targetUser: selectedSession.user })
+                      setActiveCall({
+                        callType: 'video',
+                        targetUser: { ...selectedSession.user },
+                      })
                     }
                     title="Video Call"
                     className="p-2.5 rounded-full bg-neutral-100 dark:bg-neutral-900 hover:bg-emerald-500 hover:text-white text-neutral-700 dark:text-neutral-200 transition-colors cursor-pointer"
@@ -279,7 +294,7 @@ const LiveChat = ({ adminUser }) => {
                 </div>
               </div>
 
-              {/* Messages List */}
+              {/* Messages */}
               <div className="flex-1 min-h-0 p-4 overflow-y-auto custom-scrollbar space-y-3">
                 {(selectedSession.messages || []).map((msg, index) => {
                   const isAdmin =
@@ -302,22 +317,7 @@ const LiveChat = ({ adminUser }) => {
                           className="w-7 h-7 rounded-full object-cover flex-shrink-0"
                         />
                       )}
-                      <div
-                        className={`max-w-[78%] sm:max-w-[70%] px-3.5 py-2.5 rounded-2xl text-sm break-words whitespace-pre-wrap shadow-xs ${
-                          isAdmin
-                            ? 'bg-emerald-600 text-white rounded-br-sm'
-                            : 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 rounded-bl-sm border border-neutral-200/80 dark:border-neutral-700/60'
-                        } ${msg.isOptimistic ? 'opacity-75' : ''}`}
-                      >
-                        <p>{msg.message}</p>
-                        <p
-                          className={`text-[10px] mt-1 text-right ${
-                            isAdmin ? 'text-white/75' : 'text-neutral-400'
-                          }`}
-                        >
-                          {formatMsgTime(msg.createdAt)}
-                        </p>
-                      </div>
+                      <ChatMessageBubble msg={msg} isMine={isAdmin} />
                       {isAdmin &&
                         (adminUser.avatarUrl ? (
                           <img
@@ -336,26 +336,8 @@ const LiveChat = ({ adminUser }) => {
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Message Input Bar */}
-              <form
-                onSubmit={handleSendMessage}
-                className="p-3 bg-white dark:bg-neutral-950 border-t border-light-border dark:border-neutral-800 flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Type a message..."
-                  className="min-w-0 flex-1 px-4 py-2.5 text-sm rounded-full bg-neutral-100 dark:bg-neutral-900 border border-transparent focus:border-emerald-500 outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!inputText.trim()}
-                  className="p-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                >
-                  <FiSend />
-                </button>
-              </form>
+              {/* Composer (Text + Voice + Image/Video/File) */}
+              <ChatComposer onSend={handleSend} />
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-neutral-500">
@@ -366,7 +348,7 @@ const LiveChat = ({ adminUser }) => {
                 Select a conversation
               </p>
               <p className="text-xs text-neutral-500 mt-1">
-                Chat in real time or start an audio / video call.
+                Send text, voice notes, photos, videos, files, or start an audio / video call.
               </p>
             </div>
           )}
@@ -378,7 +360,7 @@ const LiveChat = ({ adminUser }) => {
           mode="outgoing"
           callType={activeCall.callType}
           targetUser={activeCall.targetUser}
-          onClose={() => setActiveCall(null)}
+          onClose={handleCloseCall}
         />
       )}
     </section>

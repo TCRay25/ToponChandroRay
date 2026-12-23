@@ -1,8 +1,23 @@
 import { NextResponse } from 'next/server';
-import { queryOne, queryRows, insertRow, updateRow } from '@/lib/db';
+import { query, queryOne, queryRows, insertRow, updateRow } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
 import { mapRowToApi } from '@/lib/mappers';
 import { sanitizeText } from '@/lib/sanitize';
+
+export const dynamic = 'force-dynamic';
+
+let ensuredAttachmentCols = false;
+
+async function ensureChatAttachmentColumns() {
+  if (ensuredAttachmentCols) return;
+  await query(`
+    ALTER TABLE public.chat_messages
+      ADD COLUMN IF NOT EXISTS attachment_url text,
+      ADD COLUMN IF NOT EXISTS attachment_type text,
+      ADD COLUMN IF NOT EXISTS attachment_name text;
+  `);
+  ensuredAttachmentCols = true;
+}
 
 async function loadSessionWithMessages(sessionRow) {
   if (!sessionRow) return null;
@@ -40,6 +55,7 @@ export async function GET(request) {
   if (authError) return authError;
 
   try {
+    await ensureChatAttachmentColumns();
     const { searchParams } = new URL(request.url);
     const scope = searchParams.get('scope');
 
@@ -71,10 +87,18 @@ export async function POST(request) {
   if (authError) return authError;
 
   try {
+    await ensureChatAttachmentColumns();
     const body = await request.json();
     const text = sanitizeText(body.message || '');
-    if (!text) {
-      return NextResponse.json({ success: false, message: 'Message cannot be empty.' }, { status: 400 });
+    const attachmentUrl = body.attachmentUrl ? String(body.attachmentUrl).trim() : null;
+    const attachmentType = body.attachmentType ? String(body.attachmentType).trim() : null;
+    const attachmentName = body.attachmentName ? sanitizeText(body.attachmentName) : null;
+
+    if (!text && !attachmentUrl) {
+      return NextResponse.json(
+        { success: false, message: 'Message or attachment is required.' },
+        { status: 400 }
+      );
     }
 
     const isAdminReply = user.role === 'admin' && body.targetUserId;
@@ -104,7 +128,10 @@ export async function POST(request) {
     const insertedMsg = await insertRow('chat_messages', {
       session_id: session.id,
       sender_id: user.id,
-      message: text,
+      message: text || '',
+      attachment_url: attachmentUrl,
+      attachment_type: attachmentType,
+      attachment_name: attachmentName,
     });
 
     const mappedMsg = mapRowToApi(insertedMsg);

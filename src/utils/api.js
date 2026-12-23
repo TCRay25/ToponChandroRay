@@ -313,14 +313,31 @@ export const messagesAPI = {
 };
 
 export const chatAPI = {
-  getUserSession: async () => (await fetch(`${BASE_URL}/chat`, { headers: getHeaders(true) })).json(),
-  getAdminSessions: async () => (await fetch(`${BASE_URL}/chat?scope=admin`, { headers: getHeaders(true) })).json(),
-  sendMessage: async (message, targetUserId = null) =>
+  getUserSession: async () =>
+    (await fetch(`${BASE_URL}/chat`, { headers: getHeaders(true), cache: 'no-store' })).json(),
+  getAdminSessions: async () =>
+    (await fetch(`${BASE_URL}/chat?scope=admin`, { headers: getHeaders(true), cache: 'no-store' })).json(),
+  sendMessage: async (message, targetUserId = null, attachment = null) =>
     (await fetch(`${BASE_URL}/chat`, {
       method: 'POST',
       headers: getHeaders(true),
-      body: JSON.stringify({ message, targetUserId }),
+      body: JSON.stringify({
+        message,
+        targetUserId,
+        ...(attachment || {}),
+      }),
     })).json(),
+  uploadAttachment: async (file, attachmentType = null) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (attachmentType) formData.append('attachmentType', attachmentType);
+    const res = await fetch(`${BASE_URL}/chat/upload`, {
+      method: 'POST',
+      headers: getHeaders(true, false),
+      body: formData,
+    });
+    return res.json();
+  },
   markRead: async (sessionId) =>
     (await fetch(`${BASE_URL}/chat`, {
       method: 'PATCH',
