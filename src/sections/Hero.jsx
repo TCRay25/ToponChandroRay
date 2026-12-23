@@ -79,9 +79,9 @@ export default function Hero({ setActiveTab, profile }) {
   return (
     <section
       id="hero"
-      className="relative w-full py-10 sm:py-16 lg:py-20"
+      className="relative w-full py-4 sm:py-12 lg:py-16"
     >
-      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-center">
         {/* Left Column — Editorial Typography & Actions */}
         <div className="lg:col-span-7 space-y-7 order-2 lg:order-1">
           <div className="flex flex-wrap items-center gap-3">
@@ -96,11 +96,11 @@ export default function Hero({ setActiveTab, profile }) {
             </span>
           </div>
 
-          <div className="space-y-4">
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-[-0.035em] leading-[1.06] text-neutral-950 dark:text-white">
+          <div className="space-y-3 sm:space-y-4">
+            <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-[-0.035em] leading-[1.08] text-neutral-950 dark:text-white break-words">
               TOPON CHANDRO RAY
             </h1>
-            <p className="text-xl sm:text-2xl font-medium tracking-[-0.02em] leading-snug text-neutral-700 dark:text-neutral-300 max-w-xl">
+            <p className="text-lg sm:text-2xl font-medium tracking-[-0.02em] leading-snug text-neutral-700 dark:text-neutral-300 max-w-xl">
               {headline}
             </p>
           </div>
@@ -141,13 +141,13 @@ export default function Hero({ setActiveTab, profile }) {
           </div>
 
           {/* Metrics Row */}
-          <div className="grid grid-cols-3 gap-6 pt-7 border-t border-neutral-200 dark:border-neutral-800/90 max-w-lg">
+          <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-6 sm:pt-7 border-t border-neutral-200 dark:border-neutral-800/90 max-w-lg">
             {stats.map((item, i) => (
-              <div key={i} className="space-y-1">
-                <p className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-neutral-950 dark:text-white">
+              <div key={i} className="space-y-1 min-w-0">
+                <p className="text-xl sm:text-3xl font-bold tracking-tight tabular-nums text-neutral-950 dark:text-white">
                   {item.value}
                 </p>
-                <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                <p className="text-[11px] sm:text-xs font-medium text-neutral-500 dark:text-neutral-400 leading-tight">
                   {item.label}
                 </p>
               </div>
@@ -157,7 +157,7 @@ export default function Hero({ setActiveTab, profile }) {
 
         {/* Right Column — Clean Architectural Portrait Frame */}
         <div className="lg:col-span-5 order-1 lg:order-2 flex justify-center lg:justify-end">
-          <div className="relative w-full max-w-md lg:max-w-none h-[400px] sm:h-[460px] lg:h-[520px] rounded-2xl overflow-hidden border border-neutral-200/90 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.16)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] group">
+          <div className="relative w-full max-w-sm sm:max-w-md lg:max-w-none h-[320px] sm:h-[440px] lg:h-[520px] rounded-2xl overflow-hidden border border-neutral-200/90 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.16)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] group">
             <img
               src={portraitSrc}
               alt="TOPON CHANDRO RAY"

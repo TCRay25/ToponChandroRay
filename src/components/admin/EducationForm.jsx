@@ -10,7 +10,6 @@ export default function EducationForm({ educationItem, onClose, showToast, onSav
         startDate: '',
         endDate: '',
         description: '',
-        order: 0,
     });
     const [isLoading, setIsLoading] = useState(false);
 
@@ -23,7 +22,6 @@ export default function EducationForm({ educationItem, onClose, showToast, onSav
                 startDate: educationItem.startDate ? new Date(educationItem.startDate).toISOString().split('T')[0] : '',
                 endDate: educationItem.endDate ? new Date(educationItem.endDate).toISOString().split('T')[0] : '',
                 description: educationItem.description || '',
-                order: educationItem.order || 0,
             });
         }
     }, [educationItem]);
@@ -68,12 +66,11 @@ export default function EducationForm({ educationItem, onClose, showToast, onSav
                 <InputField label="Institution" name="institution" value={formData.institution} onChange={handleInputChange} placeholder="e.g., University of Dhaka" required />
                 <InputField label="Degree" name="degree" value={formData.degree} onChange={handleInputChange} placeholder="e.g., Bachelor of Science" required />
                 <InputField label="Field of Study" name="fieldOfStudy" value={formData.fieldOfStudy} onChange={handleInputChange} placeholder="e.g., Computer Science" />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <InputField label="Start Date" name="startDate" type="date" value={formData.startDate} onChange={handleInputChange} required />
                     <InputField label="End Date (leave blank for present)" name="endDate" type="date" value={formData.endDate} onChange={handleInputChange} />
                 </div>
                 <TextAreaField label="Description" name="description" value={formData.description} onChange={handleInputChange} placeholder="Brief description of your studies and achievements." />
-                <InputField label="Display Order" name="order" type="number" value={formData.order} onChange={handleInputChange} />
 
                 <div className="pt-4 border-t border-neutral-800">
                     <button type="submit" disabled={isLoading} className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-bold text-sm bg-accent-purple text-white hover:bg-accent-purple/90 transition-all disabled:bg-neutral-600">

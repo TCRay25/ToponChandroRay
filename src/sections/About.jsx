@@ -422,11 +422,11 @@ export default function About({ profile: initialProfile }) {
 
   return (
     // 💡 ম্যাজিক এখানে: pt-20 এর জায়গায় pt-2 করা হয়েছে যাতে ওই ফাঁকা গ্যাপটা সম্পূর্ণ চলে যায়
-    <section id="about" className="pt-2 pb-24 border-t border-light-border/30 dark:border-neutral-900 bg-gradient-to-b from-transparent to-neutral-50/30 dark:to-neutral-950/20">
-      <div className="max-w-7xl mx-auto px-6 space-y-16">
+    <section id="about" className="pt-2 pb-16 sm:pb-24 border-t border-light-border/30 dark:border-neutral-900 bg-gradient-to-b from-transparent to-neutral-50/30 dark:to-neutral-950/20">
+      <div className="max-w-7xl mx-auto px-1 sm:px-6 space-y-12 sm:space-y-16">
 
         {/* Intro Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-5">
             <span className="text-xs font-bold tracking-widest uppercase text-secondary dark:text-accent bg-secondary/10 dark:bg-accent/10 px-3 py-1.5 rounded-full border border-secondary/20 dark:border-accent/20 inline-flex items-center gap-1.5">
               <FiCpu /> {aboutSection.eyebrow || 'Engineering Profile'}
@@ -439,13 +439,13 @@ export default function About({ profile: initialProfile }) {
             </p>
 
             {/* 🔥 নতুন হাইলাইট স্ট্যাটস কাউন্টার সেকশন */}
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-light-border/50 dark:border-neutral-800">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-4 border-t border-light-border/50 dark:border-neutral-800">
               {statsData.map((stat, index) => (
-                <div key={index} className="p-3 bg-neutral-50 dark:bg-neutral-900/40 rounded-xl border border-light-border/40 dark:border-neutral-800/60">
-                  <p className={`text-2xl md:text-3xl font-black ${statColors[index] || statColors[0]}`}>
+                <div key={index} className="p-2.5 sm:p-3 bg-neutral-50 dark:bg-neutral-900/40 rounded-xl border border-light-border/40 dark:border-neutral-800/60 min-w-0">
+                  <p className={`text-xl sm:text-2xl md:text-3xl font-black ${statColors[index] || statColors[0]}`}>
                     {stat.value}
                   </p>
-                  <p className="text-[11px] text-neutral-500 uppercase tracking-wider mt-0.5">{stat.label}</p>
+                  <p className="text-[10px] sm:text-[11px] text-neutral-500 uppercase tracking-wider mt-0.5 truncate">{stat.label}</p>
                 </div>
               ))}
             </div>

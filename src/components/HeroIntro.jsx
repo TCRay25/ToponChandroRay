@@ -97,10 +97,10 @@ export default function HeroIntro({ onComplete, profile }) {
       {/* মেইন ৩D বিজলি থ্রেড (বাম এবং ডান উভয় দিকেই সিমেট্রিক্যালি শো করার জন্য ডুপ্লিকেট করা হয়েছে) */}
 
       {/* কন্টেন্ট বক্স */}
-      <div className="relative flex flex-col items-center justify-center max-w-4xl text-center px-6 z-30">
+      <div className="relative flex flex-col items-center justify-center w-full max-w-4xl text-center px-4 sm:px-6 z-30">
 
         {/* রিং এফেক্টসহ ইমেজ */}
-        <div className="relative w-48 h-48 md:w-56 md:h-56 mb-8 flex items-center justify-center">
+        <div className="relative w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56 mb-6 sm:mb-8 flex items-center justify-center">
           {animationPhase !== 'dark' && (
             <motion.div
               className="absolute -inset-6 rounded-full border-2 border-dashed border-cyan-500/30 filter blur-[0.5px]"
@@ -122,13 +122,13 @@ export default function HeroIntro({ onComplete, profile }) {
         </div>
 
         {/* হাতের লেখায় বোল্ড নাম (Alex Brush + কাস্টম স্ট্রোক) */}
-        <div className="h-24 w-[320px] md:w-[500px] flex items-center justify-center overflow-visible">
-          <svg viewBox="0 0 500 100" className="w-full h-full overflow-visible">
+        <div className="h-16 sm:h-24 w-full max-w-[92vw] sm:max-w-[560px] flex items-center justify-center overflow-hidden">
+          <svg viewBox="0 0 720 100" className="w-full h-full">
             <text
               x="50%"
-              y="65%"
+              y="66%"
               textAnchor="middle"
-              className="drawn-text text-6xl md:text-7xl font-black tracking-wider fill-none stroke-cyan-400 stroke-[2]" // stroke-[2] দিয়ে বর্ডার বোল্ড করেছি
+              className="drawn-text text-5xl sm:text-6xl font-black tracking-wider fill-none stroke-cyan-400 stroke-[2]"
               style={{
                 fontFamily: "'Alex Brush', 'Palace Script MT', cursive",
                 strokeDasharray: '1200',

@@ -28,6 +28,7 @@ import { FiGrid, FiUser, FiAward, FiLayers, FiLayout, FiFilm, FiStar, FiSettings
 export default function Admin({ user, profile, refreshProfile, showToast }) {
   const { theme, toggleTheme } = useTheme();
   const [activeView, setActiveView] = useState('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const adminSections = [
     { title: 'Overview', items: [{ id: 'dashboard', label: 'Dashboard', icon: <FiGrid /> }] },
@@ -132,25 +133,43 @@ export default function Admin({ user, profile, refreshProfile, showToast }) {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 mt-8 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 mt-6 sm:mt-8 min-w-0">
+        {/* Mobile Collapsible Admin Menu Toggle */}
+        <div className="lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-light-border dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm font-bold"
+          >
+            <span className="flex items-center gap-2">
+              <FiMenu />
+              {adminSections.flatMap((s) => s.items).find((i) => i.id === activeView)?.label || 'Menu'}
+            </span>
+            <span className="text-xs text-neutral-500">{mobileMenuOpen ? 'Hide' : 'Switch Section'}</span>
+          </button>
+        </div>
+
         {/* Sidebar */}
-        <aside className="lg:col-span-3">
-          <div className="lg:sticky lg:top-24 space-y-5 max-h-none lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto custom-scrollbar lg:pr-1">
+        <aside className={`lg:col-span-3 ${mobileMenuOpen ? 'block' : 'hidden lg:block'}`}>
+          <div className="lg:sticky lg:top-24 space-y-5 max-h-none lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto custom-scrollbar lg:pr-1 p-3 lg:p-0 rounded-2xl border lg:border-0 border-light-border dark:border-neutral-800 bg-white dark:bg-neutral-900 lg:bg-transparent">
             {adminSections.map(section => (
               <div key={section.title}>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-3 px-2">{section.title}</h4>
-                <div className="flex gap-2 overflow-x-auto pb-2 lg:pb-0 lg:block lg:space-y-1 custom-scrollbar">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2 px-2">{section.title}</h4>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 lg:space-y-1">
                   {section.items.map(item => (
                     <button
                       key={item.id}
-                      onClick={() => setActiveView(item.id)}
-                      className={`flex-shrink-0 lg:w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-colors ${activeView === item.id
+                      onClick={() => {
+                        setActiveView(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-colors text-left ${activeView === item.id
                         ? 'bg-accent-purple/10 text-accent-purple'
-                        : 'text-neutral-400 hover:bg-neutral-800/50 hover:text-white'
+                        : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800/50 hover:text-neutral-900 dark:hover:text-white'
                         }`}
                     >
-                      {item.icon}
-                      <span>{item.label}</span>
+                      <span className="flex-shrink-0">{item.icon}</span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   ))}
                 </div>

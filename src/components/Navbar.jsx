@@ -207,12 +207,12 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
           </span>
         </button>
 
-        <div className="hidden lg:flex items-center gap-5">
+        <div className="hidden xl:flex items-center gap-4">
           {navLinks.map((link) => (
             <button
               key={link.id}
               onClick={() => handleNavClick(link.id)}
-              className={`relative nav-link-wrap text-sm font-semibold transition-all hover:scale-105 ${activeTab === link.id ? 'text-primary' : 'text-neutral-600 dark:text-neutral-300'}`}
+              className={`relative nav-link-wrap whitespace-nowrap text-sm font-semibold transition-all hover:scale-105 ${activeTab === link.id ? 'text-primary' : 'text-neutral-600 dark:text-neutral-300'}`}
             >
               {link.name}
               <span className={`nav-underline ${activeTab === link.id ? 'nav-underline-active' : ''}`} />
@@ -254,7 +254,7 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
           </div>
         </div>
 
-        <div className="lg:hidden flex items-center gap-2">
+        <div className="xl:hidden flex items-center gap-2">
           <button onClick={toggleTheme} className="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-primary transition-colors" aria-label="Toggle theme">
             <span key={theme} className="inline-block animate-theme-icon-flip">
               {theme === 'light' ? '🌙' : '☀️'}
@@ -271,9 +271,9 @@ export default function Navbar({ activeTab, setActiveTab, user, setUser, profile
         </div>
       </div>
 
-      <div className="lg:hidden border-t border-light-border/30 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95">
+      <div className="xl:hidden border-t border-light-border/30 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95">
         {isOpen && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1 animate-mobile-slide-down overflow-y-auto">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1 max-h-[calc(100vh-4rem)] overflow-y-auto custom-scrollbar">
             {navLinks.map((link, index) => (
               <button
                 key={link.id}

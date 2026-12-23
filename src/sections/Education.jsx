@@ -53,10 +53,10 @@ export default function Education({ profile }) {
     }
 
     return (
-        <section id="education" className="py-24 border-t border-neutral-900">
-            <div className="max-w-4xl mx-auto px-6">
-                <div className="mb-16 text-center animate-fade-in-up">
-                    <h2 className="text-3xl md:text-4xl font-black tracking-tight text-white inline-flex items-center gap-2">
+        <section id="education" className="py-12 sm:py-20 border-t border-light-border/40 dark:border-neutral-900">
+            <div className="max-w-4xl mx-auto px-2 sm:px-6">
+                <div className="mb-10 sm:mb-16 text-center animate-fade-in-up">
+                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-light-textPrimary dark:text-white inline-flex items-center gap-2">
                         <FiBook className="text-accent-purple" /> {sectionCopy.title || 'My Education'}
                     </h2>
                     <p className="text-sm text-neutral-400 mt-2 max-w-2xl mx-auto">

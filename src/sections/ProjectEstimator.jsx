@@ -188,7 +188,7 @@ export default function ProjectEstimator({ user, setEstimation, profile, setActi
               <label className="block text-xs font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
                 Step 3: Engineering Pace
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   { id: 'relaxed', title: 'Flexible', desc: '-10% Budget' },
                   { id: 'standard', title: 'Standard', desc: 'Regular Time' },
@@ -212,7 +212,7 @@ export default function ProjectEstimator({ user, setEstimation, profile, setActi
           </div>
 
           {/* Real-time Display Counter */}
-          <div className="lg:col-span-5 rounded-2xl border border-light-border dark:border-neutral-800 bg-neutral-950 text-white dark:bg-neutral-900/40 p-6 md:p-8 shadow-xl flex flex-col justify-between sticky top-24">
+          <div className="lg:col-span-5 rounded-2xl border border-light-border dark:border-neutral-800 bg-neutral-950 text-white dark:bg-neutral-900/40 p-5 sm:p-6 md:p-8 shadow-xl flex flex-col justify-between lg:sticky lg:top-24">
             <div>
               <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-6">
                 <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-400">

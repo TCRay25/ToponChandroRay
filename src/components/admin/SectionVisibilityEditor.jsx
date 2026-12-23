@@ -3,15 +3,17 @@ import { FiSave, FiLoader, FiEye } from 'react-icons/fi';
 import { profileAPI } from '../../utils/api';
 
 const sections = [
-    { key: 'hero', name: 'Hero Section' },
-    { key: 'about', name: 'About Section' },
-    { key: 'skills', name: 'Skills Matrix' },
+    { key: 'hero', name: 'Home / Hero Section' },
     { key: 'projects', name: 'Projects Portfolio' },
-    { key: 'education', name: 'Education History' },
+    { key: 'blogs', name: 'Blogs' },
+    { key: 'services', name: 'Services' },
     { key: 'videos', name: 'Video Showcases' },
+    { key: 'education', name: 'Education History' },
     { key: 'certificates', name: 'Certificates' },
     { key: 'testimonials', name: 'Testimonials' },
-    { key: 'estimator', name: 'Project Estimator' },
+    { key: 'estimator', name: 'Planner / Project Estimator' },
+    { key: 'about', name: 'About Section' },
+    { key: 'skills', name: 'Skills Matrix (Inside About)' },
     { key: 'contact', name: 'Contact Section' },
 ];
 

@@ -40,12 +40,12 @@ export default function Layout({ children, activeTab, setActiveTab, user, setUse
   }, [profile?.themeSettings, setTheme]);
 
   return (
-    <div className="min-h-screen pt-16 flex flex-col bg-light-bg dark:bg-dark-bg text-light-textPrimary dark:text-dark-textPrimary transition-colors duration-300">
+    <div className="min-h-screen pt-16 flex flex-col overflow-x-clip bg-light-bg dark:bg-dark-bg text-light-textPrimary dark:text-dark-textPrimary transition-colors duration-300">
       {/* আমরা একটিভ ট্যাব স্টেট নেবারে পাস করে দিচ্ছি */}
       <Navbar activeTab={activeTab} setActiveTab={setActiveTab} user={user} setUser={setUser} profile={profile} />
 
       {/* মেইন এরিয়া যেখানে এখন নির্দিষ্ট পেজ অনুযায়ী মিনিমাম হাইট সেট থাকবে */}
-      <main className="flex-grow w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-center">
+      <main className="flex-grow w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-10 flex flex-col justify-center">
         {children}
       </main>
 
