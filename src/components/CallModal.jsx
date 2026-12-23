@@ -51,6 +51,23 @@ function buildIceServers() {
   return { iceServers: servers, iceCandidatePoolSize: 4 };
 }
 
+function createSilentCanvasVideoTrack() {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2;
+    canvas.height = 2;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 2, 2);
+    }
+    const stream = canvas.captureStream(1);
+    return stream.getVideoTracks()[0] || null;
+  } catch {
+    return null;
+  }
+}
+
 export default function CallModal({
   mode, // 'outgoing' | 'incoming'
   callType = 'audio', // 'audio' | 'video'
@@ -152,9 +169,12 @@ export default function CallModal({
     const stream = remoteStreamRef.current;
     if (!stream) return;
 
+    // Create a fresh MediaStream wrapper so mobile browsers repaint newly unmuted video tracks
+    const freshStream = new MediaStream(stream.getTracks());
+
     const tryPlay = (el) => {
       if (!el) return;
-      if (el.srcObject !== stream) el.srcObject = stream;
+      el.srcObject = freshStream;
       el.muted = false;
       el.volume = 1.0;
       const p = el.play();
@@ -325,14 +345,21 @@ export default function CallModal({
       // Add audio track
       stream.getAudioTracks().forEach((track) => pc.addTrack(track, stream));
 
-      // Always negotiate a video transceiver so Audio -> Video upgrade works instantly with ZERO renegotiation!
+      // Always negotiate a bidirectional sendrecv video channel so BOTH caller & callee
+      // can upgrade Audio -> Video mid-call with zero renegotiation!
       const videoTrack = stream.getVideoTracks()[0] || null;
       if (isOfferer) {
-        const videoTransceiver = pc.addTransceiver(videoTrack || 'video', {
+        const dummyTrack = videoTrack ? null : createSilentCanvasVideoTrack();
+        const initialTrack = videoTrack || dummyTrack;
+        const videoTransceiver = pc.addTransceiver(initialTrack || 'video', {
           direction: 'sendrecv',
-          streams: videoTrack ? [stream] : [],
+          streams: initialTrack ? [stream] : [],
         });
         videoSenderRef.current = videoTransceiver.sender;
+        if (dummyTrack) {
+          // Will be cleared to null right after createOffer/setLocalDescription
+          videoTransceiver.__dummyTrack = dummyTrack;
+        }
       } else if (videoTrack) {
         videoSenderRef.current = pc.addTrack(videoTrack, stream);
       }
@@ -349,6 +376,15 @@ export default function CallModal({
             }
           });
         }
+
+        // When the other device upgrades Audio -> Video, its video track fires 'unmute' immediately!
+        if (track && track.kind === 'video') {
+          track.onunmute = () => {
+            setActiveCallType('video');
+            playRemoteMedia();
+          };
+        }
+
         playRemoteMedia();
       };
 
@@ -394,6 +430,14 @@ export default function CallModal({
           offerToReceiveVideo: true,
         });
         await pc.setLocalDescription(offer);
+
+        // Release dummy track immediately after SDP negotiation (keeps sendrecv channel open!)
+        const vTransceiver = pc.getTransceivers().find((t) => t.__dummyTrack);
+        if (vTransceiver?.__dummyTrack) {
+          await vTransceiver.sender.replaceTrack(null);
+          vTransceiver.__dummyTrack.stop();
+          delete vTransceiver.__dummyTrack;
+        }
 
         const target = targetUserRef.current;
         const res = await callAPI.startCall({
@@ -442,7 +486,8 @@ export default function CallModal({
         await pc.setRemoteDescription(new RTCSessionDescription(incoming.offer));
       }
 
-      // Grab the negotiated video transceiver sender on callee side too (for Audio -> Video upgrade!)
+      // Ensure callee's video transceiver negotiates a=sendrecv so callee can also switch Audio -> Video!
+      let calleeDummyTrack = null;
       const videoTransceiver = pc
         .getTransceivers()
         .find((t) => t.receiver?.track?.kind === 'video' || t.sender?.track?.kind === 'video');
@@ -452,11 +497,21 @@ export default function CallModal({
         const existingLocalVideo = localStreamRef.current?.getVideoTracks()?.[0];
         if (existingLocalVideo) {
           await videoTransceiver.sender.replaceTrack(existingLocalVideo);
+        } else {
+          calleeDummyTrack = createSilentCanvasVideoTrack();
+          if (calleeDummyTrack) {
+            await videoTransceiver.sender.replaceTrack(calleeDummyTrack);
+          }
         }
       }
 
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
+
+      if (calleeDummyTrack && videoSenderRef.current) {
+        await videoSenderRef.current.replaceTrack(null);
+        calleeDummyTrack.stop();
+      }
 
       await callAPI.updateCall({
         callId: callIdRef.current,
@@ -736,41 +791,46 @@ export default function CallModal({
       <div className="relative w-full max-w-lg rounded-3xl overflow-hidden bg-neutral-950 border border-neutral-800 shadow-2xl text-white">
         <audio ref={remoteAudioRef} autoPlay playsInline />
 
-        {activeCallType === 'video' ? (
-          <div className="relative h-[440px] sm:h-[500px] bg-neutral-900 flex items-center justify-center">
-            <video
-              ref={remoteVideoRef}
-              autoPlay
-              playsInline
-              className="w-full h-full object-cover"
-            />
-            {status !== 'connected' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-neutral-950/75">
-                <img
-                  src={peerAvatar}
-                  alt={peerName}
-                  className="w-24 h-24 rounded-full object-cover border-2 border-white/20 mb-4"
-                />
-                <h3 className="text-xl font-bold">{peerName}</h3>
-                <p className="text-sm text-neutral-400 mt-1">{statusLabel}</p>
-              </div>
-            )}
-            <video
-              ref={localVideoRef}
-              autoPlay
-              playsInline
-              muted
-              className={`absolute top-4 right-4 w-28 h-36 rounded-2xl object-cover border border-white/20 bg-black shadow-lg ${
-                isCameraOff ? 'opacity-30' : ''
-              }`}
-            />
-            {status === 'connected' && (
-              <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/60 text-xs font-mono">
-                {formatTime(elapsed)}
-              </div>
-            )}
-          </div>
-        ) : (
+        {/* Keep video elements mounted at all times so remote/local tracks attach immediately */}
+        <div
+          className={`relative h-[440px] sm:h-[500px] bg-neutral-900 flex items-center justify-center ${
+            activeCallType === 'video' ? '' : 'hidden'
+          }`}
+        >
+          <video
+            ref={remoteVideoRef}
+            autoPlay
+            playsInline
+            className="w-full h-full object-cover"
+          />
+          {status !== 'connected' && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-neutral-950/75">
+              <img
+                src={peerAvatar}
+                alt={peerName}
+                className="w-24 h-24 rounded-full object-cover border-2 border-white/20 mb-4"
+              />
+              <h3 className="text-xl font-bold">{peerName}</h3>
+              <p className="text-sm text-neutral-400 mt-1">{statusLabel}</p>
+            </div>
+          )}
+          <video
+            ref={localVideoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`absolute top-4 right-4 w-28 h-36 rounded-2xl object-cover border border-white/20 bg-black shadow-lg ${
+              isCameraOff ? 'opacity-30' : ''
+            }`}
+          />
+          {status === 'connected' && (
+            <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/60 text-xs font-mono">
+              {formatTime(elapsed)}
+            </div>
+          )}
+        </div>
+
+        {activeCallType !== 'video' && (
           <div className="py-14 px-6 flex flex-col items-center text-center bg-gradient-to-b from-neutral-900 to-neutral-950">
             <div className="relative mb-5">
               {status !== 'connected' && (
